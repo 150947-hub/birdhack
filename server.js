@@ -3,7 +3,7 @@ const express = require("express");
 
 const app = express();
 
-const BIRDHACK_WORKER = "https://YOUR-BIRDHACK-WORKER.workers.dev";
+const BIRDHACK_WORKER = "https://birdhack.150947.workers.dev";
 
 app.use(async (req, res) => {
   try {
