@@ -12,22 +12,17 @@ app.use(async (req, res) => {
       "content-type": req.headers["content-type"] || ""
     };
 
-    if (req.headers.origin) {
-      headers.origin = req.headers.origin;
-    }
+    if (req.headers.origin) headers.origin = req.headers.origin;
+    if (req.headers.cookie) headers.cookie = req.headers.cookie;
+    if (req.headers.authorization) headers.authorization = req.headers.authorization;
 
-    if (req.headers.cookie) {
-      headers.cookie = req.headers.cookie;
-    }
-
-    if (req.headers.authorization) {
-      headers.authorization = req.headers.authorization;
-    }
+    const hasBody = !["GET", "HEAD"].includes(req.method);
 
     const response = await fetch(target, {
       method: req.method,
       headers,
-      body: ["GET", "HEAD"].includes(req.method) ? undefined : req
+      body: hasBody ? req : undefined,
+      ...(hasBody ? { duplex: "half" } : {})
     });
 
     res.status(response.status);
