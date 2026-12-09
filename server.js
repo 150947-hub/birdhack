@@ -9,11 +9,18 @@ app.use(async (req, res) => {
   try {
     const target = new URL(req.originalUrl, BIRDHACK_WORKER);
 
+    const headers = {
+      "content-type": req.headers["content-type"] || ""
+    };
+
+    // Forward Basic Authentication credentials to Cloudflare.
+    if (req.headers.authorization) {
+      headers.authorization = req.headers.authorization;
+    }
+
     const response = await fetch(target, {
       method: req.method,
-      headers: {
-        "content-type": req.headers["content-type"] || ""
-      },
+      headers,
       body: ["GET", "HEAD"].includes(req.method)
         ? undefined
         : req
@@ -29,6 +36,7 @@ app.use(async (req, res) => {
 
     res.send(Buffer.from(await response.arrayBuffer()));
   } catch (error) {
+    console.error("BirdHack proxy error:", error);
     res.status(502).send("BirdHack proxy error");
   }
 });
