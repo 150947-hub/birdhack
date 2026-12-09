@@ -1,5 +1,5 @@
-const express = require("express");
 
+const express = require("express");
 const app = express();
 
 const BIRDHACK_WORKER = "https://birdhack.150947.workers.dev";
@@ -8,10 +8,12 @@ app.use(async (req, res) => {
   try {
     const target = new URL(req.originalUrl, BIRDHACK_WORKER);
 
-    const headers = {};
+    const headers = {
+      "content-type": req.headers["content-type"] || ""
+    };
 
-    if (req.headers["content-type"]) {
-      headers["content-type"] = req.headers["content-type"];
+    if (req.headers.origin) {
+      headers.origin = req.headers.origin;
     }
 
     if (req.headers.cookie) {
@@ -22,31 +24,16 @@ app.use(async (req, res) => {
       headers.authorization = req.headers.authorization;
     }
 
-    let body;
-
-    if (!["GET", "HEAD"].includes(req.method)) {
-      const chunks = [];
-
-      for await (const chunk of req) {
-        chunks.push(chunk);
-      }
-
-      body = Buffer.concat(chunks);
-    }
-
     const response = await fetch(target, {
       method: req.method,
       headers,
-      body,
-      redirect: "manual"
+      body: ["GET", "HEAD"].includes(req.method) ? undefined : req
     });
 
     res.status(response.status);
 
     response.headers.forEach((value, key) => {
-      if (
-        !["content-encoding", "transfer-encoding", "set-cookie"].includes(key)
-      ) {
+      if (!["content-encoding", "transfer-encoding", "set-cookie"].includes(key)) {
         res.setHeader(key, value);
       }
     });
@@ -60,10 +47,8 @@ app.use(async (req, res) => {
     }
 
     res.send(Buffer.from(await response.arrayBuffer()));
-
   } catch (error) {
     console.error("BirdHack proxy error:", error);
-
     res.status(502).send("BirdHack proxy error");
   }
 });
