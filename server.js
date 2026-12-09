@@ -1,4 +1,3 @@
-
 const express = require("express");
 
 const app = express();
@@ -9,26 +8,37 @@ app.use(async (req, res) => {
   try {
     const target = new URL(req.originalUrl, BIRDHACK_WORKER);
 
-    const headers = {
-      "content-type": req.headers["content-type"] || ""
-    };
+    const headers = {};
 
-    // Forward the admin session cookie to Cloudflare.
+    if (req.headers["content-type"]) {
+      headers["content-type"] = req.headers["content-type"];
+    }
+
     if (req.headers.cookie) {
       headers.cookie = req.headers.cookie;
     }
 
-    // Keep Authorization forwarding for compatibility.
     if (req.headers.authorization) {
       headers.authorization = req.headers.authorization;
+    }
+
+    let body;
+
+    if (!["GET", "HEAD"].includes(req.method)) {
+      const chunks = [];
+
+      for await (const chunk of req) {
+        chunks.push(chunk);
+      }
+
+      body = Buffer.concat(chunks);
     }
 
     const response = await fetch(target, {
       method: req.method,
       headers,
-      body: ["GET", "HEAD"].includes(req.method)
-        ? undefined
-        : req
+      body,
+      redirect: "manual"
     });
 
     res.status(response.status);
@@ -41,7 +51,6 @@ app.use(async (req, res) => {
       }
     });
 
-    // Preserve Set-Cookie headers so the browser receives its session.
     const cookies = response.headers.getSetCookie
       ? response.headers.getSetCookie()
       : response.headers.get("set-cookie");
@@ -51,8 +60,10 @@ app.use(async (req, res) => {
     }
 
     res.send(Buffer.from(await response.arrayBuffer()));
+
   } catch (error) {
     console.error("BirdHack proxy error:", error);
+
     res.status(502).send("BirdHack proxy error");
   }
 });
