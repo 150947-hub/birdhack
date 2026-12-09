@@ -15,6 +15,9 @@ app.use(async (req, res) => {
     if (req.headers.origin) headers.origin = req.headers.origin;
     if (req.headers.cookie) headers.cookie = req.headers.cookie;
     if (req.headers.authorization) headers.authorization = req.headers.authorization;
+    if (req.headers.accept) headers.accept = req.headers.accept;
+    if (req.headers.referer) headers.referer = req.headers.referer;
+    if (req.headers["user-agent"]) headers["user-agent"] = req.headers["user-agent"];
 
     const hasBody = !["GET", "HEAD"].includes(req.method);
 
@@ -22,6 +25,7 @@ app.use(async (req, res) => {
       method: req.method,
       headers,
       body: hasBody ? req : undefined,
+      redirect: "manual",
       ...(hasBody ? { duplex: "half" } : {})
     });
 
